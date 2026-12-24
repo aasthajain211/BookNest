@@ -157,6 +157,13 @@ def apply_booknest_style():
     [data-testid="stAlert"] {{
         border-radius: 12px;
     }}
+    div[data-testid="stTextInput"] input {{
+    border: 2px solid #9b7653;
+    border-radius: 14px;
+    padding: 14px;
+    min-height: 52px;
+    font-size: 16px;
+}}
     </style>''', unsafe_allow_html=True)
 
 
