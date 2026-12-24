@@ -479,8 +479,8 @@ st.title("📚 BookNest")
 st.caption("Library & Bookshop Management System")
 
 if page == "Home":
-    st.markdown("## Find your next book")
-    st.caption("Search the catalogue by title, author or ISBN.")
+    st.markdown("# 📚 Welcome to BookNest")
+    st.caption("Your complete bookstore and library management space.")
     home_search = st.text_input("Search books by title, author or ISBN", key="home_book_search", placeholder="Type a title, author or ISBN...")
     if home_search.strip():
         found = q("""SELECT b.id,b.title,b.author,b.isbn,b.sale_price,b.sale_stock,
