@@ -940,7 +940,7 @@ elif page == "Books & Inventory":
                         int(book["sale_stock"] or 0)
                     )
     else:
-        st.info("No books found. Try another search.    
+        st.info("No books found. Try another search.")
         if role == "Admin":
         with st.expander("Add a book"):
             with st.form("add_book"):
