@@ -142,21 +142,21 @@ def apply_booknest_style():
     hr {{ border-color: {border}; }}
     .booknest-footer {{ text-align:center; color:{muted}; padding: 22px 0 8px; font-size: .88rem; letter-spacing:.03em; }}
     @media(max-width: 700px) {{ .block-container {{ padding: 1rem .8rem 1.5rem; }} [data-testid="stMetric"] {{ padding: 12px; }} }}
-        .stApp {
+        .stApp {{
         font-family: "Inter", "Segoe UI", sans-serif;
-    }
-    [data-testid="stSidebar"] {
+    }}
+    [data-testid="stSidebar"] {{
         border-radius: 0 18px 18px 0;
-    }
-    [data-testid="stHeader"] {
+    }}
+    [data-testid="stHeader"] {{
         background: transparent;
-    }
-    .stTabs [data-baseweb="tab"] {
+    }}
+    .stTabs [data-baseweb="tab"] {{
         font-weight: 600;
-    }
-    [data-testid="stAlert"] {
+    }}
+    [data-testid="stAlert"] {{
         border-radius: 12px;
-    }
+    }}
     </style>''', unsafe_allow_html=True)
 
 
