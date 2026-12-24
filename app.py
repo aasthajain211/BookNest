@@ -923,32 +923,24 @@ elif page == "Books & Inventory":
                     st.markdown(f"### 📕 {book['title']}")
                     st.caption(book["author"] or "Unknown author")
 
-                    st.write(
-                        f"**Category:** {book['category'] or 'Not specified'}"
-                    )
-                    st.write(
-                        f"**ISBN:** {book['isbn'] or 'Not available'}"
-                    )
+                    st.write(f"**Category:** {book['category'] or 'Not specified'}")
+                    st.write(f"**ISBN:** {book['isbn'] or 'Not available'}")
 
                     p1, p2 = st.columns(2)
-                    p1.metric(
-                        "Selling Price",
-                        f"₹{float(book['sale_price'] or 0):,.2f}"
-                    )
-                    p2.metric(
-                        "Sale Stock",
-                        int(book["sale_stock"] or 0)
-                    )
+                    p1.metric("Selling Price", f"₹{float(book['sale_price'] or 0):,.2f}")
+                    p2.metric("Sale Stock", int(book["sale_stock"] or 0))
     else:
         st.info("No books found. Try another search.")
-        if role == "Admin":
+
+    if role == "Admin":
         with st.expander("Add a book"):
             with st.form("add_book"):
                 isbn = st.text_input("ISBN (optional)")
                 title = st.text_input("Title *")
                 author = st.text_input("Author")
                 category = st.text_input("Category")
-                x,y,z = st.columns(3)
+
+                x, y, z = st.columns(3)
                 sale_price = x.number_input("Selling price (₹)", min_value=0.0, step=10.0)
                 purchase_price = y.number_input("Purchase price (₹)", min_value=0.0, step=10.0)
                 stock = z.number_input("Sale stock", min_value=0, step=1)
