@@ -535,8 +535,7 @@ if page == "Home":
                     (SELECT 1 FROM rental_copies rc WHERE rc.book_id=b.id AND rc.status='Available'))
                     ORDER BY b.title LIMIT 6""")
     low = q("SELECT title,author,sale_stock FROM books WHERE is_archived=0 AND sale_stock<=5 ORDER BY sale_stock,title LIMIT 8")
-    
-    h1,h2 = st.columns(2)
+        h1,h2 = st.columns(2)
 
     with h1:
         st.subheader("Recently added")
@@ -547,14 +546,16 @@ if page == "Home":
 
     with h2:
         st.subheader("Popular books")
-        st.dataframe(pd.DataFrame([dict(r) for r in popular]), use_container_width=True, hide_index=True)    st.subheader("Available books")
+        st.dataframe(pd.DataFrame([dict(r) for r in popular]), use_container_width=True, hide_index=True)
+
+    st.subheader("Available books")
     st.dataframe(pd.DataFrame([dict(r) for r in available]), use_container_width=True, hide_index=True)
+
     st.subheader("Low stock alerts")
     if low:
         st.dataframe(pd.DataFrame([dict(r) for r in low]), use_container_width=True, hide_index=True)
     else:
         st.success("No low-stock alerts. All sale-stock levels are above 5 units.")
-
 elif page == "Dashboard":
     books = q("SELECT COUNT(*) n FROM books WHERE is_archived=0", one=True)["n"]
     sale_units = q("SELECT COALESCE(SUM(sale_stock),0) n FROM books WHERE is_archived=0", one=True)["n"]
