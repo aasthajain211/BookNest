@@ -873,7 +873,7 @@ elif page == "Dashboard":
         st.success("All books have healthy sale-stock levels.")
 
 elif page == "Books & Inventory":
-        st.markdown("# 📚 Books & Inventory")
+    st.markdown("# 📚 Books & Inventory")
     st.caption("Manage your book collection, pricing and available stock.")
 
     st.divider()
