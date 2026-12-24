@@ -956,7 +956,7 @@ elif page == "Books & Inventory":
     st.divider()
     st.subheader("📋 Stock Movement History")
 
-    movements = q("""
+    
     movements = q("""
         SELECT sm.created_at, b.title,
                sm.movement_type, sm.quantity, sm.note
