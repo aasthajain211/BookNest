@@ -950,9 +950,10 @@ elif page == "Books & Inventory":
                     p1, p2 = st.columns(2)
                     p1.metric("Selling Price", f"₹{float(book['sale_price'] or 0):,.2f}")
                     p2.metric("Sale Stock", int(book["sale_stock"] or 0))
-    else:
+        else:
         st.info("No books found. Try another search.")
-st.divider()
+
+    st.divider()
     st.subheader("📋 Stock Movement History")
 
     movements = q("""
@@ -963,7 +964,6 @@ st.divider()
         ORDER BY sm.id DESC
         LIMIT 50
     """)
-
     if movements:
         movement_df = pd.DataFrame([dict(r) for r in movements])
         movement_df = movement_df.rename(columns={
