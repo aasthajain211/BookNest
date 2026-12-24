@@ -88,8 +88,9 @@ def init_db():
 def q(sql, params=(), one=False):
     with db() as c:
         cur = c.execute(sql, params)
-        rows = cur.fetchall()
+        rows = [dict(row) for row in cur.fetchall()]
         return (rows[0] if rows else None) if one else rows
+
 
 def exec_sql(sql, params=()):
     with db() as c:
