@@ -164,6 +164,18 @@ def apply_booknest_style():
     min-height: 52px;
     font-size: 16px;
 }}
+    div.stButton > button {{
+    border-radius: 12px;
+    min-height: 45px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}}
+
+div.stButton > button:hover {{
+    border-color: #9b7653;
+    color: #9b7653;
+    transform: translateY(-2px);
+}}
     </style>''', unsafe_allow_html=True)
 
 
