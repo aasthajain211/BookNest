@@ -933,7 +933,7 @@ elif page == "Books & Inventory":
     st.divider()
     st.subheader("📖 Book Catalogue")
 
-    if rows:
+        if rows:
         left, right = st.columns(2)
 
         for i, book in enumerate(rows):
@@ -950,15 +950,13 @@ elif page == "Books & Inventory":
                     p1, p2 = st.columns(2)
                     p1.metric("Selling Price", f"₹{float(book['sale_price'] or 0):,.2f}")
                     p2.metric("Sale Stock", int(book["sale_stock"] or 0))
-            else:
+    else:
         st.info("No books found. Try another search.")
 
     st.divider()
     st.subheader("📋 Stock Movement History")
 
-    st.divider()
-    st.subheader("📋 Stock Movement History")
-
+    movements = q("""
     movements = q("""
         SELECT sm.created_at, b.title,
                sm.movement_type, sm.quantity, sm.note
