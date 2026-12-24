@@ -873,13 +873,75 @@ elif page == "Dashboard":
         st.success("All books have healthy sale-stock levels.")
 
 elif page == "Books & Inventory":
-    st.subheader("Book catalogue")
-    book_search = st.text_input("Search books by title, author or ISBN")
-    rows = q("""SELECT * FROM books WHERE is_archived=0
-               AND (title LIKE ? OR COALESCE(author,'') LIKE ? OR COALESCE(isbn,'') LIKE ?)
-               ORDER BY title""", (f"%{book_search.strip()}%",)*3)
-    st.dataframe(pd.DataFrame([dict(r) for r in rows]).rename(columns={"id":"ID", "customer":"ग्राहक" if st.session_state.booknest_language == "हिंदी" else "Customer", "total":"कुल" if st.session_state.booknest_language == "हिंदी" else "Total", "created_at":"तिथि" if st.session_state.booknest_language == "हिंदी" else "Date", "staff":"कर्मचारी" if st.session_state.booknest_language == "हिंदी" else "Staff", "title":"पुस्तक" if st.session_state.booknest_language == "हिंदी" else "Title", "author":"लेखक" if st.session_state.booknest_language == "हिंदी" else "Author", "sale_stock":"स्टॉक" if st.session_state.booknest_language == "हिंदी" else "Sale stock", "name":"नाम" if st.session_state.booknest_language == "हिंदी" else "Name", "phone":"फोन" if st.session_state.booknest_language == "हिंदी" else "Phone", "email":"ईमेल" if st.session_state.booknest_language == "हिंदी" else "Email", "role":"भूमिका" if st.session_state.booknest_language == "हिंदी" else "Role"}), use_container_width=True, hide_index=True)
-    if role == "Admin":
+        st.markdown("# 📚 Books & Inventory")
+    st.caption("Manage your book collection, pricing and available stock.")
+
+    st.divider()
+
+    st.subheader("🔎 Find a Book")
+    book_search = st.text_input(
+        "Search by title, author or ISBN",
+        placeholder="Enter book name, author or ISBN..."
+    )
+
+    rows = q("""
+        SELECT * FROM books
+        WHERE is_archived=0
+        AND (
+            title LIKE ?
+            OR COALESCE(author,'') LIKE ?
+            OR COALESCE(isbn,'') LIKE ?
+        )
+        ORDER BY title
+    """, (f"%{book_search.strip()}%",)*3)
+
+    total_titles = len(rows)
+    total_stock = sum(int(b["sale_stock"] or 0) for b in rows)
+    total_rental = q("""
+        SELECT COUNT(*) n
+        FROM rental_copies rc
+        JOIN books b ON b.id=rc.book_id
+        WHERE rc.status='Available' AND b.is_archived=0
+    """, one=True)["n"]
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("📚 Book Titles", total_titles)
+    m2.metric("📦 Sale Stock", total_stock)
+    m3.metric("📖 Available Rental Copies", total_rental)
+
+    st.divider()
+    st.subheader("📖 Book Catalogue")
+
+    if rows:
+        left, right = st.columns(2)
+
+        for i, book in enumerate(rows):
+            current_col = left if i % 2 == 0 else right
+
+            with current_col:
+                with st.container(border=True):
+                    st.markdown(f"### 📕 {book['title']}")
+                    st.caption(book["author"] or "Unknown author")
+
+                    st.write(
+                        f"**Category:** {book['category'] or 'Not specified'}"
+                    )
+                    st.write(
+                        f"**ISBN:** {book['isbn'] or 'Not available'}"
+                    )
+
+                    p1, p2 = st.columns(2)
+                    p1.metric(
+                        "Selling Price",
+                        f"₹{float(book['sale_price'] or 0):,.2f}"
+                    )
+                    p2.metric(
+                        "Sale Stock",
+                        int(book["sale_stock"] or 0)
+                    )
+    else:
+        st.info("No books found. Try another search.")
+        if role == "Admin":
         with st.expander("Add a book"):
             with st.form("add_book"):
                 isbn = st.text_input("ISBN (optional)")
