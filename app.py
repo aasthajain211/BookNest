@@ -471,6 +471,27 @@ page = st.sidebar.radio(tr("Navigation"), pages, key="main_navigation", format_f
 if role not in page_roles.get(page, set()):
     st.error("You do not have permission to access this page.")
     st.stop()
+    st.divider()
+    st.subheader("⚠️ Low Stock Alerts")
+
+    low_stock = q("""
+        SELECT title, author, sale_stock
+        FROM books
+        WHERE is_archived=0 AND sale_stock<=5
+        ORDER BY sale_stock ASC
+    """)
+
+    if low_stock:
+        for book in low_stock:
+            with st.container(border=True):
+                st.markdown(f"**📕 {book['title']}**")
+                st.caption(book["author"] or "Unknown author")
+                st.warning(
+                    f"Only {book['sale_stock']} copies remaining!"
+                )
+    else:
+        st.success("All books have healthy stock levels.")
+
 if role == "Admin":
     st.sidebar.divider()
     st.sidebar.caption("Database safety")
