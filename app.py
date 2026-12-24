@@ -933,7 +933,7 @@ elif page == "Books & Inventory":
     st.divider()
     st.subheader("📖 Book Catalogue")
 
-        if rows:
+    if rows:
         left, right = st.columns(2)
 
         for i, book in enumerate(rows):
