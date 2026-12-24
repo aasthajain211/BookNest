@@ -409,10 +409,23 @@ with st.sidebar.expander(tr("Appearance"), expanded=False):
     st.selectbox(tr("Display mode"), ["Light", "Dark"], key="booknest_mode", format_func=tr)
 apply_booknest_style()
 all_pages = ["Home","Dashboard","Books & Inventory","Customers","Sales & Billing","Book Rentals","Staff Management","My Account"]
+
 role_pages = {
     "Admin": all_pages,
-    "Sales Staff": ["Home","Books & Inventory","Customers","Sales & Billing","Book Rentals","My Account"],
-    "Librarian": ["Home","Books & Inventory","Customers","Book Rentals","My Account"],
+    "Sales Staff": ["Home","Customers","Sales & Billing","My Account"],
+    "Librarian": ["Home","Books & Inventory","Book Rentals","Customers","My Account"],
+}
+pages = role_pages.get(role, ["Home"])
+
+page_roles = {
+    "Home": {"Admin", "Sales Staff", "Librarian"},
+    "Dashboard": {"Admin"},
+    "Books & Inventory": {"Admin", "Librarian"},
+    "Customers": {"Admin", "Sales Staff", "Librarian"},
+    "Sales & Billing": {"Admin", "Sales Staff"},
+    "Book Rentals": {"Admin", "Librarian"},
+    "Staff Management": {"Admin"},
+    "My Account": {"Admin", "Sales Staff", "Librarian"},
 }
 pages = role_pages.get(role, ["Home"])
 if st.session_state.get("main_navigation") not in pages:
