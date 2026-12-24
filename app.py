@@ -535,7 +535,8 @@ if page == "Home":
                     (SELECT 1 FROM rental_copies rc WHERE rc.book_id=b.id AND rc.status='Available'))
                     ORDER BY b.title LIMIT 6""")
     low = q("SELECT title,author,sale_stock FROM books WHERE is_archived=0 AND sale_stock<=5 ORDER BY sale_stock,title LIMIT 8")
-        h1,h2 = st.columns(2)
+        
+    h1,h2 = st.columns(2)
 
     with h1:
         st.subheader("Recently added")
