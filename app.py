@@ -942,7 +942,7 @@ elif page == "Books & Inventory":
     else:
         st.info("No books found. Try another search.")
         if role == "Admin":
-        with st.expander("Add a book"):
+            with st.expander("Add a book"):
             with st.form("add_book"):
                 isbn = st.text_input("ISBN (optional)")
                 title = st.text_input("Title *")
