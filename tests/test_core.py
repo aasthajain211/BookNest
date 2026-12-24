@@ -114,6 +114,93 @@ class BookNestTests(unittest.TestCase):
 
         self.assertTrue(pdf.startswith(b"%PDF-1.4"))
         self.assertIn(b"%%EOF", pdf)
+    
+    def test_password_hash_uses_unique_salts(self):
+        make_hash = self.core["hash_password"]
+        verify = self.core["verify_password"]
+
+        first = make_hash("StrongPassword123!")
+        second = make_hash("StrongPassword123!")
+
+        self.assertNotEqual(first, second)
+        self.assertTrue(verify("StrongPassword123!", first))
+        self.assertTrue(verify("StrongPassword123!", second))
+
+    def test_inactive_staff_cannot_login(self):
+        execute = self.core["exec_sql"]
+        q = self.core["q"]
+
+        execute(
+            """INSERT INTO users(username,email,password_hash,role,is_active)
+               VALUES(?,?,?,?,0)""",
+            ("inactive_staff", "inactive@example.com",
+             self.core["hash_password"]("StaffPassword123!"),
+             "Sales Staff")
+        )
+
+        user = q(
+            """SELECT * FROM users
+               WHERE (username=? OR lower(email)=lower(?))
+               AND is_active=1""",
+            ("inactive_staff", "inactive_staff"),
+            one=True
+        )
+        self.assertIsNone(user)
+
+    def test_email_uniqueness_is_case_insensitive(self):
+        execute = self.core["exec_sql"]
+        password = self.core["hash_password"]("StaffPassword123!")
+
+        execute(
+            """INSERT INTO users(username,email,password_hash,role)
+               VALUES(?,?,?,?)""",
+            ("staff_one", "Staff@Example.com", password, "Sales Staff")
+        )
+
+        with self.assertRaises(sqlite3.IntegrityError):
+            execute(
+                """INSERT INTO users(username,email,password_hash,role)
+                   VALUES(?,?,?,?)""",
+                ("staff_two", "staff@example.com", password, "Librarian")
+            )
+
+    def test_book_stock_cannot_become_negative(self):
+        execute = self.core["exec_sql"]
+        q = self.core["q"]
+
+        book = q("SELECT id FROM books LIMIT 1", one=True)
+
+        with self.assertRaises(sqlite3.IntegrityError):
+            execute(
+                "UPDATE books SET sale_stock=-1 WHERE id=?",
+                (book["id"],)
+            )
+
+        stock = q(
+            "SELECT sale_stock FROM books WHERE id=?",
+            (book["id"],),
+            one=True
+        )
+        self.assertGreaterEqual(stock["sale_stock"], 0)
+
+    def test_payment_must_be_positive(self):
+        execute = self.core["exec_sql"]
+        q = self.core["q"]
+
+        sale_id = execute(
+            "INSERT INTO sales(staff_id,total) VALUES(1,100)",
+            ()
+        )
+
+        with self.assertRaises(sqlite3.IntegrityError):
+            execute(
+                """INSERT INTO payment_records
+                   (sale_id,amount,method,received_by)
+                   VALUES(?,?,?,?)""",
+                (sale_id, 0, "Cash", 1)
+            )
+            
+ 
 
 
 if __name__ == "__main__":
