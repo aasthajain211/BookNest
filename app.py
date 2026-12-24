@@ -497,66 +497,196 @@ if st.sidebar.button(tr("Log out")):
 st.title("📚 BookNest")
 st.caption("Library & Bookshop Management System")
 
+
 if page == "Home":
     st.markdown("# 📚 Welcome to BookNest")
     st.caption("Your complete bookstore and library management space.")
-    home_search = st.text_input("Search books by title, author or ISBN", key="home_book_search", placeholder="Type a title, author or ISBN...")
+
+    # 1. BOOK SEARCH
+    st.markdown("### 🔎 Find your next book")
+
+    home_search = st.text_input(
+        "Search by title, author or ISBN",
+        key="home_book_search",
+        placeholder="Type a book title, author or ISBN..."
+    )
+
     if home_search.strip():
-        found = q("""SELECT b.id,b.title,b.author,b.isbn,b.sale_price,b.sale_stock,
-                    (SELECT COUNT(*) FROM rental_copies rc WHERE rc.book_id=b.id AND rc.status='Available') rental_available,
-                    (SELECT COUNT(*) FROM rental_copies rc WHERE rc.book_id=b.id) rental_total
-                    FROM books b WHERE b.is_archived=0 AND
-                    (b.title LIKE ? OR COALESCE(b.author,'') LIKE ? OR COALESCE(b.isbn,'') LIKE ?)
-                    ORDER BY b.title LIMIT 50""", (f"%{home_search.strip()}%",)*3)
+        found = q("""
+            SELECT b.id,b.title,b.author,b.isbn,b.sale_price,b.sale_stock,
+            (SELECT COUNT(*) FROM rental_copies rc
+             WHERE rc.book_id=b.id AND rc.status='Available') rental_available
+            FROM books b
+            WHERE b.is_archived=0 AND
+            (b.title LIKE ? OR COALESCE(b.author,'') LIKE ?
+             OR COALESCE(b.isbn,'') LIKE ?)
+            ORDER BY b.title LIMIT 50
+        """, (f"%{home_search.strip()}%",)*3)
+
         st.subheader(f"Search results ({len(found)})")
+
         if found:
-            st.dataframe(pd.DataFrame([dict(r) for r in found]).rename(columns={
-                "id":"ID", "title":"Title", "author":"Author", "isbn":"ISBN",
-                "sale_price":"Selling price", "sale_stock":"Sale stock",
-                "rental_available":"Rental copies available", "rental_total":"Total rental copies"}),
-                use_container_width=True, hide_index=True)
+            for book in found:
+                st.markdown(f"### 📘 {book['title']}")
+                st.caption(
+                    f"Author: {book['author'] or 'Unknown'}"
+                )
+                c1, c2, c3 = st.columns(3)
+                c1.metric("Selling price", f"₹{book['sale_price']}")
+                c2.metric("Sale stock", book['sale_stock'])
+                c3.metric("Rental available", book['rental_available'])
+                st.caption(f"ISBN: {book['isbn'] or 'Not available'}")
+                st.divider()
         else:
-            st.info("No matching books found. Try another title, author or ISBN.")
-    st.subheader("Quick actions")
-    qa1,qa2,qa3,qa4 = st.columns(4)
-    qa1.button("＋ Add customer", use_container_width=True, on_click=go_to_page, args=("Customers",))
-    qa2.button("＋ New sale", use_container_width=True, on_click=go_to_page, args=("Sales & Billing",))
-    qa3.button("↗ Issue / Return", use_container_width=True, on_click=go_to_page, args=("Book Rentals",))
-    qa4.button("＋ Add book", use_container_width=True, on_click=go_to_page, args=("Books & Inventory",))
+            st.info("No matching books found.")
+
+    # 2. QUICK ACTIONS
+    st.subheader("⚡ Quick Actions")
+
+    qa1, qa2, qa3, qa4 = st.columns(4)
+
+    if "Customers" in pages:
+        qa1.button(
+            "＋ Add Customer",
+            use_container_width=True,
+            on_click=go_to_page,
+            args=("Customers",)
+        )
+
+    if "Sales & Billing" in pages:
+        qa2.button(
+            "＋ New Sale",
+            use_container_width=True,
+            on_click=go_to_page,
+            args=("Sales & Billing",)
+        )
+
+    if "Book Rentals" in pages:
+        qa3.button(
+            "↗ Issue / Return",
+            use_container_width=True,
+            on_click=go_to_page,
+            args=("Book Rentals",)
+        )
+
+    if "Books & Inventory" in pages:
+        qa4.button(
+            "＋ Add Book",
+            use_container_width=True,
+            on_click=go_to_page,
+            args=("Books & Inventory",)
+        )
+
     st.divider()
-    recent = q("""SELECT id,title,author,isbn,sale_price,sale_stock FROM books
-                 WHERE is_archived=0 ORDER BY id DESC LIMIT 6""")
-    popular = q("""SELECT b.id,b.title,b.author,b.sale_price,b.sale_stock,COALESCE(SUM(si.quantity),0) sold
-                  FROM books b LEFT JOIN sale_items si ON si.book_id=b.id
-                  WHERE b.is_archived=0 GROUP BY b.id ORDER BY sold DESC,b.title LIMIT 6""")
-    available = q("""SELECT b.id,b.title,b.author,b.sale_price,b.sale_stock,
-                    (SELECT COUNT(*) FROM rental_copies rc WHERE rc.book_id=b.id AND rc.status='Available') rental_available
-                    FROM books b WHERE b.is_archived=0 AND (b.sale_stock>0 OR EXISTS
-                    (SELECT 1 FROM rental_copies rc WHERE rc.book_id=b.id AND rc.status='Available'))
-                    ORDER BY b.title LIMIT 6""")
-    low = q("SELECT title,author,sale_stock FROM books WHERE is_archived=0 AND sale_stock<=5 ORDER BY sale_stock,title LIMIT 8")
-        
-    h1,h2 = st.columns(2)
 
-    with h1:
-        st.subheader("Recently added")
-        for book in recent:
-            st.markdown(f"**📚 {book['title']}**")
-            st.caption(f"{book['author'] or 'Unknown author'}  •  ₹{book['sale_price']}")
-            st.divider()
+    # 3. FETCH BOOK DATA
+    recent = q("""
+        SELECT id,title,author,isbn,sale_price,sale_stock
+        FROM books
+        WHERE is_archived=0
+        ORDER BY id DESC LIMIT 6
+    """)
 
-    with h2:
-        st.subheader("Popular books")
-        st.dataframe(pd.DataFrame([dict(r) for r in popular]), use_container_width=True, hide_index=True)
+    popular = q("""
+        SELECT b.id,b.title,b.author,b.sale_price,b.sale_stock,
+        COALESCE(SUM(si.quantity),0) sold
+        FROM books b
+        LEFT JOIN sale_items si ON si.book_id=b.id
+        WHERE b.is_archived=0
+        GROUP BY b.id
+        ORDER BY sold DESC,b.title LIMIT 6
+    """)
 
-    st.subheader("Available books")
-    st.dataframe(pd.DataFrame([dict(r) for r in available]), use_container_width=True, hide_index=True)
+    available = q("""
+        SELECT b.id,b.title,b.author,b.sale_price,b.sale_stock,
+        (SELECT COUNT(*) FROM rental_copies rc
+         WHERE rc.book_id=b.id AND rc.status='Available') rental_available
+        FROM books b
+        WHERE b.is_archived=0
+        AND (b.sale_stock>0 OR EXISTS (
+            SELECT 1 FROM rental_copies rc
+            WHERE rc.book_id=b.id AND rc.status='Available'
+        ))
+        ORDER BY b.title LIMIT 6
+    """)
 
-    st.subheader("Low stock alerts")
+    low = q("""
+        SELECT title,author,sale_stock
+        FROM books
+        WHERE is_archived=0 AND sale_stock<=5
+        ORDER BY sale_stock,title LIMIT 8
+    """)
+
+    # 4. RECENTLY ADDED BOOKS
+    st.subheader("🆕 Recently Added")
+
+    if recent:
+        recent_cols = st.columns(2)
+
+        for i, book in enumerate(recent):
+            with recent_cols[i % 2]:
+                with st.container(border=True):
+                    st.markdown(f"### 📚 {book['title']}")
+                    st.caption(book['author'] or "Unknown author")
+                    st.markdown(f"**₹{book['sale_price']}**")
+                    st.caption(f"Sale stock: {book['sale_stock']}")
+    else:
+        st.info("No books have been added yet.")
+
+    st.divider()
+
+    # 5. POPULAR BOOKS
+    st.subheader("🔥 Popular Books")
+
+    if popular:
+        popular_cols = st.columns(2)
+
+        for i, book in enumerate(popular):
+            with popular_cols[i % 2]:
+                with st.container(border=True):
+                    st.markdown(f"### 📖 {book['title']}")
+                    st.caption(book['author'] or "Unknown author")
+                    st.markdown(f"**₹{book['sale_price']}**")
+                    st.caption(f"Copies sold: {book['sold']}")
+    else:
+        st.info("No popular books to display yet.")
+
+    st.divider()
+
+    # 6. AVAILABLE BOOKS
+    st.subheader("✅ Available Books")
+
+    if available:
+        available_cols = st.columns(2)
+
+        for i, book in enumerate(available):
+            with available_cols[i % 2]:
+                with st.container(border=True):
+                    st.markdown(f"### 📗 {book['title']}")
+                    st.caption(book['author'] or "Unknown author")
+
+                    c1, c2 = st.columns(2)
+                    c1.metric("Sale stock", book['sale_stock'])
+                    c2.metric("Rental copies", book['rental_available'])
+
+                    st.markdown(f"**₹{book['sale_price']}**")
+    else:
+        st.info("No books are currently available.")
+
+    st.divider()
+
+    # 7. LOW STOCK ALERTS
+    st.subheader("⚠️ Low Stock Alerts")
+
     if low:
-        st.dataframe(pd.DataFrame([dict(r) for r in low]), use_container_width=True, hide_index=True)
+        for book in low:
+            with st.container(border=True):
+                st.markdown(f"**📕 {book['title']}**")
+                st.caption(book['author'] or "Unknown author")
+                st.warning(f"Only {book['sale_stock']} sale copies left!")
     else:
         st.success("No low-stock alerts. All sale-stock levels are above 5 units.")
+
 elif page == "Dashboard":
     books = q("SELECT COUNT(*) n FROM books WHERE is_archived=0", one=True)["n"]
     sale_units = q("SELECT COALESCE(SUM(sale_stock),0) n FROM books WHERE is_archived=0", one=True)["n"]
