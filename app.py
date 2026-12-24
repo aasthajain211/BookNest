@@ -434,6 +434,9 @@ def go_to_page(target):
     if target in pages:
         st.session_state.main_navigation = target
 page = st.sidebar.radio(tr("Navigation"), pages, key="main_navigation", format_func=tr)
+if role not in page_roles.get(page, set()):
+    st.error("You do not have permission to access this page.")
+    st.stop()
 if role == "Admin":
     st.sidebar.divider()
     st.sidebar.caption("Database safety")
