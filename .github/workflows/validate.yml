@@ -1,10 +1,11 @@
+
 name: BookNest Validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
   pull_request:
-    branches: [main]
+    branches: [main, development]
 
 jobs:
   validate:
@@ -27,3 +28,7 @@ jobs:
       - name: Check Python syntax
         run: |
           python -m py_compile app.py
+
+      - name: Run automated tests
+        run: |
+          python -m unittest discover -s tests -v
