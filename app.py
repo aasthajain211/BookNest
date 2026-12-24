@@ -491,7 +491,34 @@ if role not in page_roles.get(page, set()):
                 )
     else:
         st.success("All books have healthy stock levels.")
+    st.divider()
+    st.subheader("📋 Stock Movement History")
 
+    movements = q("""
+        SELECT sm.created_at, b.title,
+               sm.movement_type, sm.quantity, sm.note
+        FROM stock_movements sm
+        JOIN books b ON b.id=sm.book_id
+        ORDER BY sm.id DESC
+        LIMIT 50
+    """)
+
+    if movements:
+        movement_df = pd.DataFrame([dict(r) for r in movements])
+        movement_df = movement_df.rename(columns={
+            "created_at": "Date",
+            "title": "Book",
+            "movement_type": "Movement",
+            "quantity": "Quantity",
+            "note": "Notes"
+        })
+        st.dataframe(
+            movement_df,
+            use_container_width=True,
+            hide_index=True
+        )
+    else:
+        st.info("No stock movement history available yet.")
 if role == "Admin":
     st.sidebar.divider()
     st.sidebar.caption("Database safety")
