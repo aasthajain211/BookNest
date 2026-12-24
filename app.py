@@ -535,10 +535,13 @@ if page == "Home":
                     (SELECT 1 FROM rental_copies rc WHERE rc.book_id=b.id AND rc.status='Available'))
                     ORDER BY b.title LIMIT 6""")
     low = q("SELECT title,author,sale_stock FROM books WHERE is_archived=0 AND sale_stock<=5 ORDER BY sale_stock,title LIMIT 8")
-    h1,h2 = st.columns(2)
-    with h1:
+    h1,h2 = st.columns(2)    with h1:
         st.subheader("Recently added")
-        st.dataframe(pd.DataFrame([dict(r) for r in recent]), use_container_width=True, hide_index=True)
+        for book in recent:
+            st.markdown(f"**📚 {book['title']}**")
+            st.caption(f"{book['author'] or 'Unknown author'}  •  ₹{book['sale_price']}")
+            st.divider()
+
     with h2:
         st.subheader("Popular books")
         st.dataframe(pd.DataFrame([dict(r) for r in popular]), use_container_width=True, hide_index=True)
