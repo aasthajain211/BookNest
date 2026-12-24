@@ -950,8 +950,11 @@ elif page == "Books & Inventory":
                     p1, p2 = st.columns(2)
                     p1.metric("Selling Price", f"₹{float(book['sale_price'] or 0):,.2f}")
                     p2.metric("Sale Stock", int(book["sale_stock"] or 0))
-        else:
+            else:
         st.info("No books found. Try another search.")
+
+    st.divider()
+    st.subheader("📋 Stock Movement History")
 
     st.divider()
     st.subheader("📋 Stock Movement History")
