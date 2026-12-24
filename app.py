@@ -687,27 +687,190 @@ if page == "Home":
     else:
         st.success("No low-stock alerts. All sale-stock levels are above 5 units.")
 
+
 elif page == "Dashboard":
-    books = q("SELECT COUNT(*) n FROM books WHERE is_archived=0", one=True)["n"]
-    sale_units = q("SELECT COALESCE(SUM(sale_stock),0) n FROM books WHERE is_archived=0", one=True)["n"]
-    active = q("SELECT COUNT(*) n FROM rentals WHERE returned_on IS NULL", one=True)["n"]
-    rental_available = q("SELECT COUNT(*) n FROM rental_copies rc JOIN books b ON b.id=rc.book_id WHERE rc.status='Available' AND b.is_archived=0", one=True)["n"]
-    rental_total = q("SELECT COUNT(*) n FROM rental_copies rc JOIN books b ON b.id=rc.book_id WHERE b.is_archived=0", one=True)["n"]
-    revenue = q("SELECT COALESCE(SUM(total),0) n FROM sales", one=True)["n"]
-    a,b,c,d = st.columns(4)
-    a.metric("Book titles", books)
-    b.metric("Sale stock units", sale_units)
-    c.metric("Rental copies available", f"{rental_available} / {rental_total}")
-    d.metric("Active rentals", active)
-    st.caption(f"Recorded sales revenue: ₹{revenue:,.2f}. Sale stock and rental copies are tracked separately.")
-    st.subheader("Recent sales")
-    rows = q("""SELECT s.id, c.name customer, s.total, s.created_at, u.username staff
-                FROM sales s LEFT JOIN customers c ON c.id=s.customer_id
-                JOIN users u ON u.id=s.staff_id ORDER BY s.id DESC LIMIT 10""")
-    st.dataframe(pd.DataFrame([dict(r) for r in rows]).rename(columns={"id":"ID", "customer":"ग्राहक" if st.session_state.booknest_language == "हिंदी" else "Customer", "total":"कुल" if st.session_state.booknest_language == "हिंदी" else "Total", "created_at":"तिथि" if st.session_state.booknest_language == "हिंदी" else "Date", "staff":"कर्मचारी" if st.session_state.booknest_language == "हिंदी" else "Staff", "title":"पुस्तक" if st.session_state.booknest_language == "हिंदी" else "Title", "author":"लेखक" if st.session_state.booknest_language == "हिंदी" else "Author", "sale_stock":"स्टॉक" if st.session_state.booknest_language == "हिंदी" else "Sale stock", "name":"नाम" if st.session_state.booknest_language == "हिंदी" else "Name", "phone":"फोन" if st.session_state.booknest_language == "हिंदी" else "Phone", "email":"ईमेल" if st.session_state.booknest_language == "हिंदी" else "Email", "role":"भूमिका" if st.session_state.booknest_language == "हिंदी" else "Role"}), use_container_width=True, hide_index=True)
-    st.subheader("Low stock (5 or fewer)")
-    low = q("SELECT title, author, sale_stock FROM books WHERE sale_stock<=5 ORDER BY sale_stock")
-    st.dataframe(pd.DataFrame([dict(r) for r in low]), use_container_width=True, hide_index=True)
+    st.markdown("# 📊 Business Dashboard")
+    st.caption("Overview of your bookstore performance and operations.")
+
+    # FETCH BUSINESS METRICS
+    books = q(
+        "SELECT COUNT(*) n FROM books WHERE is_archived=0",
+        one=True
+    )["n"]
+
+    sale_units = q(
+        "SELECT COALESCE(SUM(sale_stock),0) n FROM books WHERE is_archived=0",
+        one=True
+    )["n"]
+
+    active = q(
+        "SELECT COUNT(*) n FROM rentals WHERE returned_on IS NULL",
+        one=True
+    )["n"]
+
+    rental_available = q("""
+        SELECT COUNT(*) n FROM rental_copies rc
+        JOIN books b ON b.id=rc.book_id
+        WHERE rc.status='Available' AND b.is_archived=0
+    """, one=True)["n"]
+
+    rental_total = q("""
+        SELECT COUNT(*) n FROM rental_copies rc
+        JOIN books b ON b.id=rc.book_id
+        WHERE b.is_archived=0
+    """, one=True)["n"]
+
+    revenue = q(
+        "SELECT COALESCE(SUM(total),0) n FROM sales",
+        one=True
+    )["n"]
+
+    sales_count = q(
+        "SELECT COUNT(*) n FROM sales",
+        one=True
+    )["n"]
+
+    customers_count = q(
+        "SELECT COUNT(*) n FROM customers",
+        one=True
+    )["n"]
+
+    # KPI CARDS - ROW 1
+    st.subheader("📈 Business Overview")
+
+    a, b, c, d = st.columns(4)
+
+    a.metric("💰 Total Revenue", f"₹{revenue:,.2f}")
+    b.metric("🧾 Total Sales", sales_count)
+    c.metric("👥 Customers", customers_count)
+    d.metric("📚 Book Titles", books)
+
+    # KPI CARDS - ROW 2
+    st.divider()
+
+    e, f, g, h = st.columns(4)
+
+    e.metric("📦 Sale Stock", sale_units)
+    f.metric("📖 Active Rentals", active)
+    g.metric("✅ Available Rentals", rental_available)
+    h.metric("📚 Total Rental Copies", rental_total)
+
+    st.divider()
+
+    # SALES PERFORMANCE
+    st.subheader("📊 Monthly Sales Performance")
+
+    monthly_sales = q("""
+        SELECT strftime('%Y-%m', created_at) AS month,
+               COALESCE(SUM(total),0) AS revenue
+        FROM sales
+        WHERE created_at IS NOT NULL
+        GROUP BY strftime('%Y-%m', created_at)
+        ORDER BY month
+    """)
+
+    if monthly_sales:
+        monthly_df = pd.DataFrame(
+            [dict(r) for r in monthly_sales]
+        )
+        monthly_df["revenue"] = pd.to_numeric(
+            monthly_df["revenue"]
+        )
+        st.bar_chart(
+            monthly_df.set_index("month"),
+            y="revenue"
+        )
+    else:
+        st.info("Sales performance will appear here after transactions.")
+
+    st.divider()
+
+    # TOP SELLING BOOKS
+    st.subheader("🔥 Best Selling Books")
+
+    top_books = q("""
+        SELECT b.title, b.author,
+               COALESCE(SUM(si.quantity),0) AS units_sold
+        FROM books b
+        LEFT JOIN sale_items si ON si.book_id=b.id
+        WHERE b.is_archived=0
+        GROUP BY b.id
+        HAVING units_sold > 0
+        ORDER BY units_sold DESC
+        LIMIT 5
+    """)
+
+    if top_books:
+        st.dataframe(
+            pd.DataFrame([dict(r) for r in top_books]).rename(
+                columns={
+                    "title": "Book Title",
+                    "author": "Author",
+                    "units_sold": "Units Sold"
+                }
+            ),
+            use_container_width=True,
+            hide_index=True
+        )
+    else:
+        st.info("No book sales recorded yet.")
+
+    st.divider()
+
+    # RECENT SALES
+    st.subheader("🧾 Recent Sales")
+
+    recent_sales = q("""
+        SELECT s.id, c.name AS customer,
+               s.total, s.created_at,
+               u.username AS staff
+        FROM sales s
+        LEFT JOIN customers c ON c.id=s.customer_id
+        JOIN users u ON u.id=s.staff_id
+        ORDER BY s.id DESC
+        LIMIT 10
+    """)
+
+    if recent_sales:
+        st.dataframe(
+            pd.DataFrame([dict(r) for r in recent_sales]).rename(
+                columns={
+                    "id": "Invoice ID",
+                    "customer": "Customer",
+                    "total": "Total Amount",
+                    "created_at": "Date",
+                    "staff": "Staff"
+                }
+            ),
+            use_container_width=True,
+            hide_index=True
+        )
+    else:
+        st.info("No sales transactions available.")
+
+    st.divider()
+
+    # LOW STOCK ALERTS
+    st.subheader("⚠️ Inventory Alerts")
+
+    low_stock = q("""
+        SELECT title, author, sale_stock
+        FROM books
+        WHERE is_archived=0 AND sale_stock<=5
+        ORDER BY sale_stock, title
+        LIMIT 10
+    """)
+
+    if low_stock:
+        for book in low_stock:
+            with st.container(border=True):
+                st.markdown(f"**📕 {book['title']}**")
+                st.caption(book["author"] or "Unknown author")
+                st.warning(
+                    f"Only {book['sale_stock']} sale copies remaining!"
+                )
+    else:
+        st.success("All books have healthy sale-stock levels.")
 
 elif page == "Books & Inventory":
     st.subheader("Book catalogue")
