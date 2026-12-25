@@ -18,7 +18,6 @@ DB_PATH = DATA_DIR / "booknest.db"
 
 st.set_page_config(page_title="BookNest | Library & Bookshop", page_icon="📚", layout="wide")
 
-st.image("static/icon-192.png", width=150)
 st.markdown("""
 <link rel="manifest" href="/app/static/manifest.webmanifest">
 <meta name="theme-color" content="#607A65">
