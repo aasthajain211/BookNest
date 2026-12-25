@@ -18,6 +18,19 @@ DB_PATH = DATA_DIR / "booknest.db"
 
 st.set_page_config(page_title="BookNest | Library & Bookshop", page_icon="📚", layout="wide")
 
+st.markdown("""
+<link rel="manifest" href="/app/static/manifest.webmanifest">
+<meta name="theme-color" content="#607A65">
+""", unsafe_allow_html=True)
+
+st.components.v1.html("""
+<script>
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/app/static/sw.js");
+}
+</script>
+""", height=0)
+
 # -------------------- BookNest appearance & language layer --------------------
 TRANSLATIONS = {
     "Role": "भूमिका", "Admin": "एडमिन", "Sales Staff": "बिक्री कर्मचारी", "Librarian": "पुस्तकालयाध्यक्ष",
